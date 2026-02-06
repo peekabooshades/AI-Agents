@@ -1,0 +1,5 @@
+#!/bin/bash
+# Chitti Code - Local AI Coding Agent Launcher
+
+SCRIPT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
+python3 "$SCRIPT_DIR/chitti_code.py" "$@"

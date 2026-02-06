@@ -1,0 +1,887 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>{{ name }} - AI Coding Agent</title>
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500&display=swap" rel="stylesheet">
+    <style>
+        :root {
+            --bg-primary: #0a0a0f;
+            --bg-secondary: #12121a;
+            --bg-tertiary: #1a1a25;
+            --bg-hover: #252535;
+            --text-primary: #ffffff;
+            --text-secondary: #a0a0b0;
+            --text-muted: #606070;
+            --accent: #6366f1;
+            --accent-hover: #818cf8;
+            --success: #10b981;
+            --error: #ef4444;
+            --warning: #f59e0b;
+            --border: #2a2a3a;
+            --code-bg: #0d0d12;
+        }
+
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        body {
+            font-family: 'Inter', -apple-system, BlinkMacSystemFont, sans-serif;
+            background: var(--bg-primary);
+            color: var(--text-primary);
+            height: 100vh;
+            display: flex;
+            overflow: hidden;
+        }
+
+        /* Sidebar */
+        .sidebar {
+            width: 280px;
+            background: var(--bg-secondary);
+            border-right: 1px solid var(--border);
+            display: flex;
+            flex-direction: column;
+            flex-shrink: 0;
+        }
+
+        .sidebar-header {
+            padding: 20px;
+            border-bottom: 1px solid var(--border);
+        }
+
+        .logo {
+            display: flex;
+            align-items: center;
+            gap: 12px;
+        }
+
+        .logo-icon {
+            width: 40px;
+            height: 40px;
+            background: linear-gradient(135deg, var(--accent), #a855f7);
+            border-radius: 10px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 20px;
+            font-weight: 700;
+        }
+
+        .logo-text {
+            font-size: 20px;
+            font-weight: 700;
+            background: linear-gradient(135deg, var(--accent), #a855f7);
+            -webkit-background-clip: text;
+            -webkit-text-fill-color: transparent;
+        }
+
+        .new-chat-btn {
+            width: 100%;
+            padding: 12px 16px;
+            margin-top: 16px;
+            background: var(--accent);
+            color: white;
+            border: none;
+            border-radius: 8px;
+            font-size: 14px;
+            font-weight: 500;
+            cursor: pointer;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            gap: 8px;
+            transition: background 0.2s;
+        }
+
+        .new-chat-btn:hover {
+            background: var(--accent-hover);
+        }
+
+        .sidebar-section {
+            padding: 16px;
+            border-bottom: 1px solid var(--border);
+        }
+
+        .section-title {
+            font-size: 11px;
+            font-weight: 600;
+            color: var(--text-muted);
+            text-transform: uppercase;
+            letter-spacing: 0.5px;
+            margin-bottom: 12px;
+        }
+
+        .model-select {
+            width: 100%;
+            padding: 10px 12px;
+            background: var(--bg-tertiary);
+            border: 1px solid var(--border);
+            border-radius: 8px;
+            color: var(--text-primary);
+            font-size: 13px;
+            cursor: pointer;
+        }
+
+        .model-select:focus {
+            outline: none;
+            border-color: var(--accent);
+        }
+
+        .cwd-display {
+            padding: 10px 12px;
+            background: var(--bg-tertiary);
+            border-radius: 8px;
+            font-family: 'JetBrains Mono', monospace;
+            font-size: 12px;
+            color: var(--text-secondary);
+            word-break: break-all;
+        }
+
+        .sidebar-footer {
+            margin-top: auto;
+            padding: 16px;
+            border-top: 1px solid var(--border);
+        }
+
+        .status {
+            display: flex;
+            align-items: center;
+            gap: 8px;
+            font-size: 13px;
+            color: var(--text-secondary);
+        }
+
+        .status-dot {
+            width: 8px;
+            height: 8px;
+            border-radius: 50%;
+            background: var(--success);
+        }
+
+        .status-dot.offline {
+            background: var(--error);
+        }
+
+        /* Main Content */
+        .main {
+            flex: 1;
+            display: flex;
+            flex-direction: column;
+            min-width: 0;
+        }
+
+        .chat-header {
+            padding: 16px 24px;
+            border-bottom: 1px solid var(--border);
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+        }
+
+        .chat-title {
+            font-size: 16px;
+            font-weight: 600;
+        }
+
+        /* Messages */
+        .messages {
+            flex: 1;
+            overflow-y: auto;
+            padding: 24px;
+        }
+
+        .message {
+            max-width: 900px;
+            margin: 0 auto 24px;
+            animation: fadeIn 0.3s ease;
+        }
+
+        @keyframes fadeIn {
+            from { opacity: 0; transform: translateY(10px); }
+            to { opacity: 1; transform: translateY(0); }
+        }
+
+        .message-header {
+            display: flex;
+            align-items: center;
+            gap: 12px;
+            margin-bottom: 12px;
+        }
+
+        .message-avatar {
+            width: 32px;
+            height: 32px;
+            border-radius: 8px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 14px;
+            font-weight: 600;
+        }
+
+        .message.user .message-avatar {
+            background: var(--accent);
+        }
+
+        .message.assistant .message-avatar {
+            background: linear-gradient(135deg, #10b981, #059669);
+        }
+
+        .message-role {
+            font-size: 14px;
+            font-weight: 600;
+        }
+
+        .message-content {
+            padding-left: 44px;
+            line-height: 1.7;
+            color: var(--text-secondary);
+        }
+
+        .message-content p {
+            margin-bottom: 12px;
+        }
+
+        .message-content code {
+            font-family: 'JetBrains Mono', monospace;
+            background: var(--code-bg);
+            padding: 2px 6px;
+            border-radius: 4px;
+            font-size: 13px;
+        }
+
+        .message-content pre {
+            background: var(--code-bg);
+            border: 1px solid var(--border);
+            border-radius: 8px;
+            padding: 16px;
+            overflow-x: auto;
+            margin: 12px 0;
+        }
+
+        .message-content pre code {
+            background: none;
+            padding: 0;
+            font-size: 13px;
+            line-height: 1.5;
+        }
+
+        /* Tool execution */
+        .tool-block {
+            background: var(--bg-tertiary);
+            border: 1px solid var(--border);
+            border-radius: 8px;
+            margin: 12px 0;
+            overflow: hidden;
+        }
+
+        .tool-header {
+            padding: 10px 14px;
+            background: var(--bg-hover);
+            border-bottom: 1px solid var(--border);
+            display: flex;
+            align-items: center;
+            gap: 8px;
+            font-size: 13px;
+            font-weight: 500;
+        }
+
+        .tool-icon {
+            font-size: 14px;
+        }
+
+        .tool-name {
+            color: var(--warning);
+        }
+
+        .tool-result {
+            padding: 12px 14px;
+            font-family: 'JetBrains Mono', monospace;
+            font-size: 12px;
+            color: var(--text-secondary);
+            max-height: 200px;
+            overflow-y: auto;
+            white-space: pre-wrap;
+            word-break: break-word;
+        }
+
+        .tool-success {
+            border-left: 3px solid var(--success);
+        }
+
+        .tool-error {
+            border-left: 3px solid var(--error);
+        }
+
+        /* Input Area */
+        .input-area {
+            padding: 20px 24px;
+            border-top: 1px solid var(--border);
+            background: var(--bg-secondary);
+        }
+
+        .input-container {
+            max-width: 900px;
+            margin: 0 auto;
+            display: flex;
+            gap: 12px;
+            align-items: flex-end;
+        }
+
+        .input-wrapper {
+            flex: 1;
+            background: var(--bg-tertiary);
+            border: 1px solid var(--border);
+            border-radius: 12px;
+            overflow: hidden;
+            transition: border-color 0.2s;
+        }
+
+        .input-wrapper:focus-within {
+            border-color: var(--accent);
+        }
+
+        textarea {
+            width: 100%;
+            padding: 14px 16px;
+            background: transparent;
+            border: none;
+            color: var(--text-primary);
+            font-family: 'Inter', sans-serif;
+            font-size: 14px;
+            line-height: 1.5;
+            resize: none;
+            min-height: 52px;
+            max-height: 200px;
+        }
+
+        textarea:focus {
+            outline: none;
+        }
+
+        textarea::placeholder {
+            color: var(--text-muted);
+        }
+
+        .send-btn {
+            width: 48px;
+            height: 48px;
+            background: var(--accent);
+            border: none;
+            border-radius: 12px;
+            color: white;
+            cursor: pointer;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            transition: background 0.2s, transform 0.1s;
+            flex-shrink: 0;
+        }
+
+        .send-btn:hover {
+            background: var(--accent-hover);
+        }
+
+        .send-btn:active {
+            transform: scale(0.95);
+        }
+
+        .send-btn:disabled {
+            background: var(--bg-hover);
+            cursor: not-allowed;
+        }
+
+        .send-btn svg {
+            width: 20px;
+            height: 20px;
+        }
+
+        /* Loading */
+        .typing-indicator {
+            display: flex;
+            gap: 4px;
+            padding: 8px 0;
+        }
+
+        .typing-dot {
+            width: 8px;
+            height: 8px;
+            background: var(--text-muted);
+            border-radius: 50%;
+            animation: typing 1.4s infinite;
+        }
+
+        .typing-dot:nth-child(2) { animation-delay: 0.2s; }
+        .typing-dot:nth-child(3) { animation-delay: 0.4s; }
+
+        @keyframes typing {
+            0%, 60%, 100% { transform: translateY(0); }
+            30% { transform: translateY(-8px); }
+        }
+
+        /* Welcome */
+        .welcome {
+            text-align: center;
+            padding: 60px 24px;
+            max-width: 600px;
+            margin: 0 auto;
+        }
+
+        .welcome-icon {
+            width: 80px;
+            height: 80px;
+            background: linear-gradient(135deg, var(--accent), #a855f7);
+            border-radius: 20px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 40px;
+            margin: 0 auto 24px;
+        }
+
+        .welcome h1 {
+            font-size: 28px;
+            font-weight: 700;
+            margin-bottom: 12px;
+        }
+
+        .welcome p {
+            color: var(--text-secondary);
+            margin-bottom: 32px;
+        }
+
+        .suggestions {
+            display: grid;
+            grid-template-columns: repeat(2, 1fr);
+            gap: 12px;
+            text-align: left;
+        }
+
+        .suggestion {
+            padding: 14px 16px;
+            background: var(--bg-tertiary);
+            border: 1px solid var(--border);
+            border-radius: 10px;
+            cursor: pointer;
+            transition: all 0.2s;
+        }
+
+        .suggestion:hover {
+            background: var(--bg-hover);
+            border-color: var(--accent);
+        }
+
+        .suggestion-title {
+            font-size: 13px;
+            font-weight: 500;
+            margin-bottom: 4px;
+        }
+
+        .suggestion-desc {
+            font-size: 12px;
+            color: var(--text-muted);
+        }
+
+        /* Scrollbar */
+        ::-webkit-scrollbar {
+            width: 8px;
+        }
+
+        ::-webkit-scrollbar-track {
+            background: transparent;
+        }
+
+        ::-webkit-scrollbar-thumb {
+            background: var(--border);
+            border-radius: 4px;
+        }
+
+        ::-webkit-scrollbar-thumb:hover {
+            background: var(--text-muted);
+        }
+
+        /* Responsive */
+        @media (max-width: 768px) {
+            .sidebar {
+                display: none;
+            }
+            .suggestions {
+                grid-template-columns: 1fr;
+            }
+        }
+    </style>
+</head>
+<body>
+    <!-- Sidebar -->
+    <aside class="sidebar">
+        <div class="sidebar-header">
+            <div class="logo">
+                <div class="logo-icon">S</div>
+                <span class="logo-text">{{ name }}</span>
+            </div>
+            <button class="new-chat-btn" onclick="clearChat()">
+                <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                    <path d="M12 5v14M5 12h14"/>
+                </svg>
+                New Chat
+            </button>
+        </div>
+
+        <div class="sidebar-section">
+            <div class="section-title">Model</div>
+            <select class="model-select" id="modelSelect" onchange="changeModel()">
+                <option value="">Loading...</option>
+            </select>
+        </div>
+
+        <div class="sidebar-section">
+            <div class="section-title">Working Directory</div>
+            <div class="cwd-display" id="cwdDisplay">Loading...</div>
+        </div>
+
+        <div class="sidebar-footer">
+            <div class="status">
+                <div class="status-dot" id="statusDot"></div>
+                <span id="statusText">Checking connection...</span>
+            </div>
+        </div>
+    </aside>
+
+    <!-- Main Content -->
+    <main class="main">
+        <header class="chat-header">
+            <h1 class="chat-title">Chat</h1>
+        </header>
+
+        <div class="messages" id="messages">
+            <div class="welcome" id="welcome">
+                <div class="welcome-icon">🚀</div>
+                <h1>Welcome to {{ name }}</h1>
+                <p>Your personal AI coding assistant. I can help you read, write, and edit code, run commands, and search your codebase.</p>
+                <div class="suggestions">
+                    <div class="suggestion" onclick="sendSuggestion('List all files in the current directory')">
+                        <div class="suggestion-title">📁 Explore Files</div>
+                        <div class="suggestion-desc">List files in current directory</div>
+                    </div>
+                    <div class="suggestion" onclick="sendSuggestion('Find all Python files in this project')">
+                        <div class="suggestion-title">🔍 Search Files</div>
+                        <div class="suggestion-desc">Find files by pattern</div>
+                    </div>
+                    <div class="suggestion" onclick="sendSuggestion('Run git status and show me the result')">
+                        <div class="suggestion-title">⚡ Run Command</div>
+                        <div class="suggestion-desc">Execute shell commands</div>
+                    </div>
+                    <div class="suggestion" onclick="sendSuggestion('Create a Python function that calculates factorial')">
+                        <div class="suggestion-title">✨ Write Code</div>
+                        <div class="suggestion-desc">Generate code snippets</div>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <div class="input-area">
+            <div class="input-container">
+                <div class="input-wrapper">
+                    <textarea
+                        id="userInput"
+                        placeholder="Ask me anything... (Shift+Enter for new line)"
+                        rows="1"
+                        onkeydown="handleKeyDown(event)"
+                        oninput="autoResize(this)"
+                    ></textarea>
+                </div>
+                <button class="send-btn" id="sendBtn" onclick="sendMessage()">
+                    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                        <path d="M22 2L11 13M22 2l-7 20-4-9-9-4 20-7z"/>
+                    </svg>
+                </button>
+            </div>
+        </div>
+    </main>
+
+    <script>
+        let isGenerating = false;
+
+        // Initialize
+        document.addEventListener('DOMContentLoaded', () => {
+            loadModels();
+            loadCwd();
+            checkStatus();
+            document.getElementById('userInput').focus();
+        });
+
+        async function loadModels() {
+            try {
+                const response = await fetch('/api/models');
+                const data = await response.json();
+                const select = document.getElementById('modelSelect');
+                select.innerHTML = data.models.map(m =>
+                    `<option value="${m.name}" ${m.name === data.current ? 'selected' : ''}>
+                        ${m.name} (${(m.size / 1024 / 1024 / 1024).toFixed(1)} GB)
+                    </option>`
+                ).join('');
+            } catch (e) {
+                console.error('Failed to load models:', e);
+            }
+        }
+
+        async function loadCwd() {
+            try {
+                const response = await fetch('/api/cwd');
+                const data = await response.json();
+                document.getElementById('cwdDisplay').textContent = data.cwd;
+            } catch (e) {
+                document.getElementById('cwdDisplay').textContent = 'Error loading';
+            }
+        }
+
+        async function checkStatus() {
+            try {
+                const response = await fetch('/api/models');
+                const dot = document.getElementById('statusDot');
+                const text = document.getElementById('statusText');
+                if (response.ok) {
+                    dot.classList.remove('offline');
+                    text.textContent = 'Connected to Ollama';
+                } else {
+                    throw new Error();
+                }
+            } catch (e) {
+                document.getElementById('statusDot').classList.add('offline');
+                document.getElementById('statusText').textContent = 'Offline';
+            }
+        }
+
+        async function changeModel() {
+            const model = document.getElementById('modelSelect').value;
+            await fetch('/api/model', {
+                method: 'POST',
+                headers: {'Content-Type': 'application/json'},
+                body: JSON.stringify({model})
+            });
+        }
+
+        function handleKeyDown(event) {
+            if (event.key === 'Enter' && !event.shiftKey) {
+                event.preventDefault();
+                sendMessage();
+            }
+        }
+
+        function autoResize(textarea) {
+            textarea.style.height = 'auto';
+            textarea.style.height = Math.min(textarea.scrollHeight, 200) + 'px';
+        }
+
+        function sendSuggestion(text) {
+            document.getElementById('userInput').value = text;
+            sendMessage();
+        }
+
+        async function sendMessage() {
+            const input = document.getElementById('userInput');
+            const message = input.value.trim();
+
+            if (!message || isGenerating) return;
+
+            // Hide welcome
+            const welcome = document.getElementById('welcome');
+            if (welcome) welcome.style.display = 'none';
+
+            // Add user message
+            addMessage('user', message);
+
+            // Clear input
+            input.value = '';
+            input.style.height = 'auto';
+
+            // Start generating
+            isGenerating = true;
+            document.getElementById('sendBtn').disabled = true;
+
+            // Add assistant message placeholder
+            const assistantMsg = addMessage('assistant', '');
+            const contentDiv = assistantMsg.querySelector('.message-content');
+
+            // Create typing indicator
+            contentDiv.innerHTML = `
+                <div class="typing-indicator">
+                    <div class="typing-dot"></div>
+                    <div class="typing-dot"></div>
+                    <div class="typing-dot"></div>
+                </div>
+            `;
+
+            try {
+                const response = await fetch('/api/chat', {
+                    method: 'POST',
+                    headers: {'Content-Type': 'application/json'},
+                    body: JSON.stringify({message})
+                });
+
+                const reader = response.body.getReader();
+                const decoder = new TextDecoder();
+                let fullText = '';
+                let hasStarted = false;
+
+                while (true) {
+                    const {done, value} = await reader.read();
+                    if (done) break;
+
+                    const chunk = decoder.decode(value);
+                    const lines = chunk.split('\n').filter(l => l.startsWith('data: '));
+
+                    for (const line of lines) {
+                        try {
+                            const data = JSON.parse(line.slice(6));
+
+                            if (data.type === 'text') {
+                                if (!hasStarted) {
+                                    contentDiv.innerHTML = '';
+                                    hasStarted = true;
+                                }
+                                fullText += data.content;
+                                contentDiv.innerHTML = formatMarkdown(fullText);
+                                scrollToBottom();
+                            }
+
+                            if (data.type === 'tool_start') {
+                                const toolHtml = `
+                                    <div class="tool-block" id="tool-${Date.now()}">
+                                        <div class="tool-header">
+                                            <span class="tool-icon">⚡</span>
+                                            <span class="tool-name">${data.tool}</span>
+                                            <span style="color: var(--text-muted)">executing...</span>
+                                        </div>
+                                        <div class="tool-result">Parameters: ${JSON.stringify(data.params, null, 2)}</div>
+                                    </div>
+                                `;
+                                contentDiv.innerHTML += toolHtml;
+                                scrollToBottom();
+                            }
+
+                            if (data.type === 'tool_result') {
+                                const toolBlocks = contentDiv.querySelectorAll('.tool-block');
+                                const lastBlock = toolBlocks[toolBlocks.length - 1];
+                                if (lastBlock) {
+                                    lastBlock.classList.add(data.result.success ? 'tool-success' : 'tool-error');
+                                    lastBlock.querySelector('.tool-result').textContent = data.result.output;
+                                    lastBlock.querySelector('.tool-header span:last-child').textContent =
+                                        data.result.success ? '✓ done' : '✗ failed';
+                                }
+                                scrollToBottom();
+                            }
+
+                            if (data.type === 'continue') {
+                                fullText = '';
+                                hasStarted = false;
+                            }
+
+                        } catch (e) {
+                            console.error('Parse error:', e);
+                        }
+                    }
+                }
+
+            } catch (e) {
+                contentDiv.innerHTML = `<span style="color: var(--error)">Error: ${e.message}</span>`;
+            }
+
+            isGenerating = false;
+            document.getElementById('sendBtn').disabled = false;
+            input.focus();
+        }
+
+        function addMessage(role, content) {
+            const messages = document.getElementById('messages');
+            const div = document.createElement('div');
+            div.className = `message ${role}`;
+
+            const avatar = role === 'user' ? '👤' : '🤖';
+            const name = role === 'user' ? 'You' : '{{ name }}';
+
+            div.innerHTML = `
+                <div class="message-header">
+                    <div class="message-avatar">${avatar}</div>
+                    <span class="message-role">${name}</span>
+                </div>
+                <div class="message-content">${formatMarkdown(content)}</div>
+            `;
+
+            messages.appendChild(div);
+            scrollToBottom();
+            return div;
+        }
+
+        function formatMarkdown(text) {
+            if (!text) return '';
+
+            // Code blocks
+            text = text.replace(/```(\w+)?\n([\s\S]*?)```/g, (_, lang, code) => {
+                return `<pre><code class="language-${lang || ''}">${escapeHtml(code.trim())}</code></pre>`;
+            });
+
+            // Inline code
+            text = text.replace(/`([^`]+)`/g, '<code>$1</code>');
+
+            // Bold
+            text = text.replace(/\*\*([^*]+)\*\*/g, '<strong>$1</strong>');
+
+            // Italic
+            text = text.replace(/\*([^*]+)\*/g, '<em>$1</em>');
+
+            // Line breaks
+            text = text.replace(/\n/g, '<br>');
+
+            return text;
+        }
+
+        function escapeHtml(text) {
+            const div = document.createElement('div');
+            div.textContent = text;
+            return div.innerHTML;
+        }
+
+        function scrollToBottom() {
+            const messages = document.getElementById('messages');
+            messages.scrollTop = messages.scrollHeight;
+        }
+
+        async function clearChat() {
+            await fetch('/api/clear', {method: 'POST'});
+            const messages = document.getElementById('messages');
+            messages.innerHTML = `
+                <div class="welcome" id="welcome">
+                    <div class="welcome-icon">🚀</div>
+                    <h1>Welcome to {{ name }}</h1>
+                    <p>Your personal AI coding assistant. I can help you read, write, and edit code, run commands, and search your codebase.</p>
+                    <div class="suggestions">
+                        <div class="suggestion" onclick="sendSuggestion('List all files in the current directory')">
+                            <div class="suggestion-title">📁 Explore Files</div>
+                            <div class="suggestion-desc">List files in current directory</div>
+                        </div>
+                        <div class="suggestion" onclick="sendSuggestion('Find all Python files in this project')">
+                            <div class="suggestion-title">🔍 Search Files</div>
+                            <div class="suggestion-desc">Find files by pattern</div>
+                        </div>
+                        <div class="suggestion" onclick="sendSuggestion('Run git status and show me the result')">
+                            <div class="suggestion-title">⚡ Run Command</div>
+                            <div class="suggestion-desc">Execute shell commands</div>
+                        </div>
+                        <div class="suggestion" onclick="sendSuggestion('Create a Python function that calculates factorial')">
+                            <div class="suggestion-title">✨ Write Code</div>
+                            <div class="suggestion-desc">Generate code snippets</div>
+                        </div>
+                    </div>
+                </div>
+            `;
+        }
+    </script>
+</body>
+</html>
